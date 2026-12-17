@@ -1,9 +1,7 @@
 #include "fanlamp_pro.h"
 #include "esphome/core/log.h"
 #include <arpa/inet.h>
-
-#define MBEDTLS_AES_ALT
-#include <aes_alt.h>
+#include <aes/esp_aes.h>
 
 namespace esphome {
 namespace bleadvcontroller {
@@ -209,13 +207,13 @@ uint16_t FanLampEncoderV2::sign(uint8_t* buf, uint8_t tx_count, uint16_t seed) {
   sigkey[0] = seed & 0xff;
   sigkey[1] = (seed >> 8) & 0xff;
   sigkey[2] = tx_count;
-  mbedtls_aes_context aes_ctx;
-  mbedtls_aes_init(&aes_ctx);
-  mbedtls_aes_setkey_enc(&aes_ctx, sigkey, sizeof(sigkey)*8);
+  esp_aes_context aes_ctx;
+  esp_aes_init(&aes_ctx);
+  esp_aes_setkey(&aes_ctx, sigkey, sizeof(sigkey) * 8);
   uint8_t aes_in[16], aes_out[16];
   memcpy(aes_in, buf, 16);
-  mbedtls_aes_crypt_ecb(&aes_ctx, ESP_AES_ENCRYPT, aes_in, aes_out);
-  mbedtls_aes_free(&aes_ctx);
+  esp_aes_crypt_ecb(&aes_ctx, ESP_AES_ENCRYPT, aes_in, aes_out);
+  esp_aes_free(&aes_ctx);
   uint16_t sign = ((uint16_t*) aes_out)[0]; 
   return sign == 0 ? 0xffff : sign;
 }
